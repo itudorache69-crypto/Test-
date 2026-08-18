@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Test Radio</title>
+
+<style>
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  font-family: Arial, sans-serif;
+  background: linear-gradient(135deg, #101827, #1d3557);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.card {
+  width: 100%;
+  max-width: 520px;
+  background: white;
+  border-radius: 22px;
+  padding: 30px;
+  box-shadow: 0 20px 60px rgba(0,0,0,.35);
+}
+
+h1 {
+  text-align: center;
+  margin-top: 0;
+}
+
+.subtitle {
+  text-align: center;
+  color: #667085;
+  margin-bottom: 25px;
+}
+
+.screen {
+  display: none;
+}
+
+.screen.active {
+  display: block;
+}
+
+button {
+  width: 100%;
+  border: 0;
+  border-radius: 13px;
+  padding: 15px;
+  font-size: 17px;
+  font-weight: bold;
+  cursor: pointer;
+  margin-top: 12px;
+}
+
+.mode,
+.submit {
+  background: #1769e0;
+  color: white;
+}
+
+.question {
+  text-align: center;
+  font-size: 28px;
+  font-weight: bold;
+  margin: 30px 0;
+}
+
+label {
+  display: block;
+  font-weight: bold;
+  margin-bottom: 8px;
+}
+
+input {
+  width: 100%;
+  padding: 15px;
+  border: 2px solid #d5dbe5;
+  border-radius: 12px;
+  font-size: 18px;
+}
+
+input:focus {
+  outline: none;
+  border-color: #1769e0;
+}
+
+.feedback {
+  text-align: center;
+  min-height: 25px;
+  margin-top: 15px;
+  font-weight: bold;
+}
+
+.success {
+  color: #138a4b;
+}
+
+.error {
+  color: #d62f2f;
+}
+
+.stats {
+  display: flex;
+  justify-content: space-between;
+  background: #f3f6fa;
+  padding: 14px;
+  border-radius: 12px;
+  margin-top: 20px;
+}
+
+.result {
+  text-align: center;
+}
+
+.result-icon {
+  font-size: 65px;
+}
+
+.result h2 {
+  font-size: 35px;
+}
+
+.result p {
+  color: #667085;
+}
+
+.small {
+  text-align: center;
+  color: #667085;
+  font-size: 13px;
+  margin-top: 20px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="card">
+
+  <!-- MENIU -->
+  <div id="start" class="screen active">
+    <h1>📻 Test Radio</h1>
+
+    <div class="subtitle">
+      Alege tipul testului
+    </div>
+
+    <button class="mode" onclick="startTest('normal')">
+      Test Normal
+    </button>
+
+    <button class="mode" onclick="startTest('advanced')">
+      Test Avansat
+    </button>
+
+    <div class="small">
+      2 răspunsuri corecte = TRECUT<br>
+      2 răspunsuri greșite = PICAT
+    </div>
+  </div>
+
+
+  <!-- TEST -->
+  <div id="test" class="screen">
+
+    <h1 id="testTitle">Test Radio</h1>
+
+    <div id="question" class="question"></div>
+
+    <label for="answer">
+      Răspunsul tău:
+    </label>
+
+    <input
+      id="answer"
+      type="text"
+      placeholder="Scrie răspunsul aici"
+      autocomplete="off"
+    >
+
+    <button class="submit" onclick="checkAnswer()">
+      Verifică răspunsul
+    </button>
+
+    <div id="feedback" class="feedback"></div>
+
+    <div class="stats">
+      <span>✅ Corecte: <b id="correct">0</b></span>
+      <span>❌ Greșite: <b id="wrong">0</b></span>
+    </div>
+
+  </div>
+
+
+  <!-- REZULTAT -->
+  <div id="result" class="screen result">
+
+    <div id="resultIcon" class="result-icon"></div>
+
+    <h2 id="resultTitle"></h2>
+
+    <p id="resultText"></p>
+
+    <button class="mode" onclick="resetTest()">
+      Începe din nou
+    </button>
+
+  </div>
+
+</div>
+
+
+<script>
+
+const tests = {
+
+  normal: [
+    {
+      question: "113-333",
+      answer: "123"
+    },
+    {
+      question: "Ce e MMMA?",
+      answer: "123"
+    }
+  ],
+
+  advanced: [
+    {
+      question: "Ce e TASTA?",
+      answer: "123"
+    },
+    {
+      question: "Ce e MISA?",
+      answer: "123"
+    }
+  ]
+
+};
+
+
+let currentTest = [];
+let questionIndex = 0;
+
+let correct = 0;
+let wrong = 0;
+
+
+function showScreen(id) {
+
+  document
+    .querySelectorAll(".screen")
+    .forEach(screen => {
+      screen.classList.remove("active");
+    });
+
+  document
+    .getElementById(id)
+    .classList.add("active");
+}
+
+
+function startTest(type) {
+
+  currentTest = tests[type];
+
+  questionIndex = 0;
+  correct = 0;
+  wrong = 0;
+
+  document.getElementById("testTitle").textContent =
+    type === "normal"
+      ? "Test Normal"
+      : "Test Avansat";
+
+  updateStats();
+
+  showQuestion();
+
+  showScreen("test");
+}
+
+
+function showQuestion() {
+
+  document.getElementById("question").textContent =
+    currentTest[questionIndex].question;
+
+  document.getElementById("answer").value = "";
+
+  document.getElementById("feedback").textContent = "";
+
+  document.getElementById("feedback").className =
+    "feedback";
+
+  document.getElementById("answer").focus();
+}
+
+
+function normalize(text) {
+
+  return text
+    .trim()
+    .toLowerCase()
+    .replace(/\s+/g, "");
+
+}
+
+
+function checkAnswer() {
+
+  const input =
+    document.getElementById("answer");
+
+  const userAnswer =
+    normalize(input.value);
+
+  if (!userAnswer) {
+
+    document.getElementById("feedback").textContent =
+      "Introdu un răspuns.";
+
+    document.getElementById("feedback").className =
+      "feedback error";
+
+    return;
+  }
+
+
+  const correctAnswer =
+    normalize(currentTest[questionIndex].answer);
+
+
+  if (userAnswer === correctAnswer) {
+
+    correct++;
+
+    document.getElementById("feedback").textContent =
+      "Răspuns corect! ✅";
+
+    document.getElementById("feedback").className =
+      "feedback success";
+
+  } else {
+
+    wrong++;
+
+    document.getElementById("feedback").textContent =
+      "Răspuns greșit! ❌";
+
+    document.getElementById("feedback").className =
+      "feedback error";
+  }
+
+
+  updateStats();
+
+
+  // 2 CORECTE = TRECUT
+
+  if (correct >= 2) {
+
+    setTimeout(() => {
+
+      finishTest(true);
+
+    }, 500);
+
+    return;
+  }
+
+
+  // 2 GREȘITE = PICAT
+
+  if (wrong >= 2) {
+
+    setTimeout(() => {
+
+      finishTest(false);
+
+    }, 500);
+
+    return;
+  }
+
+
+  // Următoarea întrebare
+
+  questionIndex++;
+
+  if (questionIndex >= currentTest.length) {
+    questionIndex = 0;
+  }
+
+  setTimeout(showQuestion, 500);
+
+}
+
+
+function updateStats() {
+
+  document.getElementById("correct").textContent =
+    correct;
+
+  document.getElementById("wrong").textContent =
+    wrong;
+
+}
+
+
+function finishTest(passed) {
+
+  if (passed) {
+
+    document.getElementById("resultIcon").textContent =
+      "🎉";
+
+    document.getElementById("resultTitle").textContent =
+      "TRECUT";
+
+    document.getElementById("resultText").textContent =
+      "Ai dat 2 răspunsuri corecte. Felicitări!";
+
+  } else {
+
+    document.getElementById("resultIcon").textContent =
+      "❌";
+
+    document.getElementById("resultTitle").textContent =
+      "PICAT";
+
+    document.getElementById("resultText").textContent =
+      "Ai dat 2 răspunsuri greșite. Testul nu a fost promovat.";
+
+  }
+
+  showScreen("result");
+}
+
+
+function resetTest() {
+
+  showScreen("start");
+
+}
+
+
+// ENTER = verifică răspunsul
+
+document
+  .getElementById("answer")
+  .addEventListener("keydown", function(event) {
+
+    if (event.key === "Enter") {
+      checkAnswer();
+    }
+
+  });
+
+</script>
+
+</body>
+</html>
